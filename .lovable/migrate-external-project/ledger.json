@@ -1,0 +1,11 @@
+[
+ {"capability":"code","source":"TanStack Start app (routes, lib, ui)","outcome":"migrate","status":"in_progress","next_action":"copy source"},
+ {"capability":"schema","source":"supabase/migrations (profiles, study_blocks, study_sessions, generated_questions, question_attempts, weakness_reports)","outcome":"migrate","status":"in_progress","next_action":"apply to Lovable Cloud"},
+ {"capability":"records","source":"source Supabase database","outcome":"migrate","status":"pending","next_action":"user to export table CSVs"},
+ {"capability":"auth identities","source":"Supabase email/password auth","outcome":"migrate","status":"pending","next_action":"user export needed; first-login verification + new password"},
+ {"capability":"authorization","source":"RLS per user_id","outcome":"migrate","status":"in_progress","next_action":"recreate policies"},
+ {"capability":"ai","source":"Lovable AI Gateway (LOVABLE_API_KEY); unused Gemini helper","outcome":"keep gateway, drop unused Gemini code","status":"in_progress","next_action":"verify"},
+ {"capability":"storage, schedules, webhooks, payments, email","source":"none detected (Stripe only in comments)","outcome":"none","status":"verified","next_action":""},
+ {"capability":"replit runtime (.replit, port 5000)","source":".replit","outcome":"platform metadata, replaced by Lovable hosting","status":"verified","next_action":""},
+ {"capability":"verification","source":"","outcome":"","status":"pending","next_action":"build + browser check"}
+]
