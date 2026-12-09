@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getProfile, updateProfile } from "@/lib/profile.functions";
-import { VESTIBULARES } from "@/lib/vestibulares";
+import { VESTIBULARES, resolveVestibularKey } from "@/lib/vestibulares";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,7 @@ function Onboarding() {
   });
 
   const [nome, setNome] = useState("");
-  const [vestibulares, setVestibulares] = useState<string[]>(["ENEM_2026"]);
+  const [vestibulares, setVestibulares] = useState<string[]>(["ENEM_2027"]);
   const [horas, setHoras] = useState(2);
   const [dias, setDias] = useState(5);
   const [auto, setAuto] = useState<Record<string, number>>({});
@@ -35,7 +35,9 @@ function Onboarding() {
   useEffect(() => {
     if (profile) {
       setNome(profile.nome ?? "");
-      setVestibulares((profile.vestibulares as string[]) ?? ["ENEM_2026"]);
+      setVestibulares(
+        ((profile.vestibulares as string[] | null) ?? ["ENEM_2027"]).map((k) => resolveVestibularKey(k) ?? k),
+      );
       setHoras(Number(profile.horas_dia ?? 2));
       setDias(profile.dias_semana ?? 5);
       setAuto((profile.autoavaliacao as Record<string, number>) ?? {});

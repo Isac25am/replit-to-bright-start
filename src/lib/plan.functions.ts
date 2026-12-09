@@ -4,7 +4,7 @@ import { generateText } from "ai";
 import { z } from "zod";
 import { getLovableAi, DEFAULT_MODEL } from "./ai-gateway.server";
 import { guiaDaBanca } from "./ai-prompts";
-import { VESTIBULARES, proximaVestibularInfo, diasRestantes } from "./vestibulares";
+import { getVestibular, proximaVestibularInfo, diasRestantes } from "./vestibulares";
 
 const REVISION_INTERVALS_DAYS = [1, 7, 30];
 
@@ -33,7 +33,7 @@ function normalizeVestibular(value: unknown, allowed: string[]) {
   const raw = String(value ?? "").trim();
   if (allowed.includes(raw)) return raw;
   const upper = raw.toUpperCase();
-  return allowed.find((i) => i.toUpperCase() === upper) ?? allowed[0] ?? "ENEM_2026";
+  return allowed.find((i) => i.toUpperCase() === upper) ?? allowed[0] ?? "ENEM_2027";
 }
 
 function getJsonCandidates(text: string) {
@@ -167,7 +167,7 @@ export const getCycleQueue = createServerFn({ method: "GET" })
       minutosTotais, minutosFeitos,
       marcos,
       proximaProva: proximo
-        ? { key: proximo.key, nome: proximo.nome, dataProva: proximo.dataProva, diasRestantes: diasRestantes(proximo.dataProva) }
+        ? { key: proximo.key, nome: proximo.nome, dataProva: proximo.dataProva, dataConfirmada: proximo.dataConfirmada, diasRestantes: diasRestantes(proximo.dataProva) }
         : null,
     };
   });
@@ -221,7 +221,7 @@ export const generateCycle = createServerFn({ method: "POST" })
 Sua tarefa: montar um CRONOGRAMA DIÁRIO DETALHADO para as próximas ${horizonDays} dias, distribuindo blocos de estudo dia a dia. Cada bloco tem um campo "diaIndice" (0 = HOJE, 1 = amanhã, ..., ${horizonDays - 1} = último dia da janela).
 
 # PERFIL
-- Vestibulares-alvo: ${vestibulares.map((v) => VESTIBULARES[v as keyof typeof VESTIBULARES]?.nome ?? v).join(", ")}
+- Vestibulares-alvo: ${vestibulares.map((v) => getVestibular(v)?.nome ?? v).join(", ")}
 - Próxima prova: ${proxima?.nome ?? "—"} em ${diasAteProva} dias
 - Disponibilidade: ${horasDia}h/dia × ${diasSemana} dias/semana (~${minutosPorDia} min/dia)
 - Autoavaliação 1-5 (1 fraco, 5 forte): ${JSON.stringify(autoavaliacao)}

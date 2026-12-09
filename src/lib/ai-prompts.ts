@@ -2,9 +2,10 @@
 // Tudo em português, com instruções para máxima fidelidade à banca.
 
 import { z } from "zod";
+import { resolveVestibularKey } from "./vestibulares";
 
 export const BANCAS_GUIA: Record<string, string> = {
-  ENEM_2026: `
+  ENEM_2027: `
 Banca: INEP / ENEM.
 Estilo: questões de múltipla escolha (5 alternativas A-E). Enunciado contextualizado, em geral começa com um texto-base (fragmento literário, gráfico, situação prática). Cobra interpretação e aplicação, raramente decoreba pura.
 Alternativas: longas, com pegadinhas plausíveis (distratores que confundem quem leu rápido).
@@ -20,7 +21,8 @@ Tom: mais formal e acadêmico que o ENEM. Enunciados objetivos.
 };
 
 export function guiaDaBanca(vestibular: string): string {
-  return BANCAS_GUIA[vestibular] ?? BANCAS_GUIA["ENEM_2026"] ?? "";
+  const key = resolveVestibularKey(vestibular) ?? "ENEM_2027";
+  return BANCAS_GUIA[key] ?? BANCAS_GUIA["ENEM_2027"] ?? "";
 }
 
 // Schema do cronograma semanal

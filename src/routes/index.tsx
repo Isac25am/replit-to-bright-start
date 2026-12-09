@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
-  const enem = VESTIBULARES.ENEM_2026;
+  const enem = VESTIBULARES.ENEM_2027;
   const uerj = VESTIBULARES.UERJ_2027_QE1;
 
   return (
@@ -53,8 +53,8 @@ function Landing() {
           </div>
 
           <div className="mt-16 grid gap-4 md:grid-cols-2">
-            <CountdownCard nome={enem.nome} dias={diasRestantes(enem.dataProva)} cor="text-deep-blue" />
-            <CountdownCard nome={uerj.nome} dias={diasRestantes(uerj.dataProva)} cor="text-forest" />
+            <CountdownCard nome={enem.nome} dias={diasRestantes(enem.dataProva)} cor="text-deep-blue" prevista={!enem.dataConfirmada} />
+            <CountdownCard nome={uerj.nome} dias={diasRestantes(uerj.dataProva)} cor="text-forest" prevista={!uerj.dataConfirmada} />
           </div>
         </section>
 
@@ -96,7 +96,7 @@ function Landing() {
   );
 }
 
-function CountdownCard({ nome, dias, cor }: { nome: string; dias: number; cor: string }) {
+function CountdownCard({ nome, dias, cor, prevista = false }: { nome: string; dias: number; cor: string; prevista?: boolean }) {
   // Evita hydration mismatch: só calcula no cliente (dependente de Date.now()).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -107,6 +107,7 @@ function CountdownCard({ nome, dias, cor }: { nome: string; dias: number; cor: s
       <p className={`mt-3 text-5xl font-bold tracking-tight ${cor}`} suppressHydrationWarning>
         {mounted ? dias : "—"}<span className="ml-2 text-base font-medium text-muted-foreground">dias</span>
       </p>
+      {prevista && <p className="mt-1 text-xs text-muted-foreground">data prevista, ainda não confirmada pela banca</p>}
     </div>
   );
 }

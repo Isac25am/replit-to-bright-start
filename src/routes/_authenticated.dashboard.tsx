@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getProfile } from "@/lib/profile.functions";
 import { getCycleQueue, generateCycle, markBlockDone } from "@/lib/plan.functions";
-import { VESTIBULARES } from "@/lib/vestibulares";
+import { getVestibular } from "@/lib/vestibulares";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
@@ -41,7 +41,7 @@ type QueueData = {
   minutosTotais: number;
   minutosFeitos: number;
   marcos: unknown[];
-  proximaProva: { key: string; nome: string; dataProva: string; diasRestantes: number } | null;
+  proximaProva: { key: string; nome: string; dataProva: string; dataConfirmada: boolean; diasRestantes: number } | null;
 };
 
 const QUEUE_FALLBACK: QueueData = {
@@ -143,6 +143,9 @@ function Dashboard() {
             <p className="text-3xl font-bold text-deep-blue leading-none">
               {proxima.diasRestantes}<span className="text-base font-medium text-muted-foreground"> dias</span>
             </p>
+            {!proxima.dataConfirmada && (
+              <p className="mt-1 text-[10px] text-muted-foreground">data prevista</p>
+            )}
           </div>
         )}
       </header>
@@ -152,7 +155,7 @@ function Dashboard() {
           <Sparkles className="mx-auto h-10 w-10 text-forest" />
           <h2 className="mt-4 text-xl font-bold">Vamos montar seu cronograma completo</h2>
           <p className="mt-2 text-muted-foreground max-w-md mx-auto">
-            A IA vai criar um plano dia a dia ({vestibulares.map((v) => VESTIBULARES[v as keyof typeof VESTIBULARES]?.nome ?? v).join(", ") || "—"}) com priorização inteligente até sua prova.
+            A IA vai criar um plano dia a dia ({vestibulares.map((v) => getVestibular(v)?.nome ?? v).join(", ") || "—"}) com priorização inteligente até sua prova.
           </p>
           <Button onClick={gerar} disabled={generating} size="lg" className="mt-6">
             {generating ? "Gerando..." : "Gerar cronograma com IA"}
