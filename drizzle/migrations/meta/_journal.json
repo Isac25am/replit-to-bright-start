@@ -15,6 +15,13 @@
       "when": 1796839994690,
       "tag": "0001_study_blocks_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796841970747,
+      "tag": "0002_tighten_old_plan_policy",
+      "breakpoints": true
     }
   ]
 }

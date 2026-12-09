@@ -1,29 +1,31 @@
-import { createFileRoute, Outlet, useNavigate, Link, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { useAuth } from "@/lib/auth-context";
+import { createFileRoute, Outlet, redirect, useNavigate, Link, useLocation } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/_authenticated")({ component: AuthGate });
+export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
+  beforeLoad: async ({ location }) => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) {
+      throw redirect({ to: "/auth", search: { redirect: location.href } });
+    }
+  },
+  component: AuthLayout,
+});
 
-function AuthGate() {
-  const { user, loading } = useAuth();
+function AuthLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-
-  useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth" });
-  }, [user, loading, navigate]);
-
-  if (loading || !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Carregando...
-      </div>
-    );
-  }
-
+  const queryClient = useQueryClient();
   const isOnboarding = location.pathname.startsWith("/onboarding");
+
+  async function sair() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -38,12 +40,10 @@ function AuthGate() {
               <Link to="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
                 Cronograma
               </Link>
-              <Button
-                variant="ghost" size="sm"
-                onClick={async () => { await supabase.auth.signOut(); navigate({ to: "/" }); }}
-              >
-                Sair
-              </Button>
+              <Link to="/conta" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
+                Minha conta
+              </Link>
+              <Button variant="ghost" size="sm" onClick={sair}>Sair</Button>
             </nav>
           </div>
         </header>
