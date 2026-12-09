@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- AI calls use the Lovable AI Gateway via `src/lib/ai-gateway.server.ts` with `ai@6` + `@ai-sdk/openai-compatible@2` pinned; why: newer `ai@7` breaks the provider types and `experimental_output` used by the imported code.
+- The old `study_plan` table is deprecated (kept only so the live app never breaks); the study queue lives in `study_blocks`.
