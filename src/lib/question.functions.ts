@@ -38,7 +38,8 @@ TAREFA:
 Gere ${data.quantidade} questões inéditas SOBRE O TÓPICO acima, no formato e dificuldade da banca.
 - ENEM: 5 alternativas (A-E), contextualizadas com texto-base curto antes do enunciado.
 - UERJ: 4 alternativas (A-D), enunciado direto e formal.
-Cada questão precisa de: enunciado completo, alternativas (letra + texto), letra correta, explicação didática (por que a correta está certa e por que as outras estão erradas), dificuldade (facil|media|dificil).`;
+Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática e dificuldade (facil|media|dificil).
+Em CADA alternativa inclua "explicacao": se for a correta, diga por que está certa; se for errada, diga por que está errada e qual raciocínio equivocado leva a ela (o erro típico de quem a escolhe). Seja específico, em 1-2 frases.`;
 
     const lovable = getLovableAi();
     const { experimental_output } = await generateText({
@@ -112,13 +113,13 @@ export const getOverview = createServerFn({ method: "GET" })
     const taxa = total ? Math.round((acertos / total) * 100) : 0;
 
     const porMateria: Record<string, { total: number; acertos: number }> = {};
-    const porTopico: Record<string, { materia: string; total: number; acertos: number }> = {};
+    const porTopico: Record<string, { materia: string; topico: string; total: number; acertos: number }> = {};
     for (const a of lista) {
       const pm = (porMateria[a.materia] ??= { total: 0, acertos: 0 });
       pm.total++;
       if (a.acertou) pm.acertos++;
       const k = `${a.materia} — ${a.topico}`;
-      porTopico[k] ??= { materia: a.materia, total: 0, acertos: 0 };
+      porTopico[k] ??= { materia: a.materia, topico: a.topico, total: 0, acertos: 0 };
       porTopico[k].total++;
       if (a.acertou) porTopico[k].acertos++;
     }
@@ -158,17 +159,33 @@ export const generateWeaknessReport = createServerFn({ method: "POST" })
     const total = lista.length;
     const erros = lista.filter((a) => !a.acertou).length;
 
+    // Usa os erros reais (enunciado, alternativa marcada e correta) para o relatório ser específico.
+    const errosRecentes = lista.filter((a) => !a.acertou).slice(0, 6);
+    let errosTexto = "—";
+    if (errosRecentes.length > 0) {
+      const { data: qs } = await supabase
+        .from("generated_questions")
+        .select("id, enunciado, correta")
+        .in("id", errosRecentes.map((a) => a.question_id));
+      const marcada = new Map(errosRecentes.map((a) => [a.question_id, a.escolhida]));
+      errosTexto = (qs ?? [])
+        .map((x, i) => `${i + 1}. ${x.enunciado.slice(0, 300)} | marcou ${marcada.get(x.id) ?? "?"}, correta ${x.correta}`)
+        .join("\n") || "—";
+    }
+
     const prompt = `Você é um tutor analisando o desempenho de um aluno.
 
 DADOS:
 - Matéria: ${data.materia}
 - Tópico: ${data.topico}
 - Tentativas recentes: ${total}, sendo ${erros} erros.
+- Erros recentes (enunciado resumido | alternativa marcada e correta):
+${errosTexto}
 
 TAREFA:
 Escreva um RELATÓRIO DE PONTOS FRACOS em markdown (~300-500 palavras) com:
 ## Diagnóstico
-(o que provavelmente o aluno está confundindo no tópico)
+(o que o aluno está confundindo, apoiado nos erros recentes acima)
 ## Conceitos-chave para revisar
 (lista com 3-6 itens objetivos)
 ## Plano de recuperação (próximos 7 dias)

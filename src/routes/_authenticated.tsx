@@ -40,6 +40,9 @@ function AuthLayout() {
               <Link to="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
                 Cronograma
               </Link>
+              <Link to="/progresso" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
+                Progresso
+              </Link>
               <Link to="/conta" className="text-sm font-medium text-muted-foreground hover:text-foreground" activeProps={{ className: "text-sm font-medium text-foreground" }}>
                 Minha conta
               </Link>

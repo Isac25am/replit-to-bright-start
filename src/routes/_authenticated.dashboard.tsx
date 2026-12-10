@@ -87,7 +87,10 @@ function Dashboard() {
   if (qErro || !q) return <ErroCarregamento onRetry={() => refazerFila()} tentando={qBuscando} />;
 
   const vestibulares = (profile?.vestibulares as string[]) ?? [];
-  const hoje = (q?.hoje ?? []) as Block[];
+  const hojeTodos = (q?.hoje ?? []) as Block[];
+  // Revisões (inclusive atrasadas) ficam numa seção própria; "Hoje" mostra só os blocos de estudo.
+  const revisoes = hojeTodos.filter((b) => b.tipo === "revisao");
+  const hoje = hojeTodos.filter((b) => b.tipo !== "revisao");
   const semana = (q?.semana ?? []) as Block[];
   const total = q?.total ?? 0;
   const proxima = q?.proximaProva;
@@ -147,6 +150,23 @@ function Dashboard() {
       ) : (
         <>
           <VisaoSemanal semana={semana} todayIso={todayIso} />
+
+          {revisoes.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-xl font-bold tracking-tight flex items-center gap-2">
+                <Repeat className="h-5 w-5 text-warm-amber" /> Revisões de hoje
+              </h2>
+              <p className="mb-4 text-sm text-muted-foreground">
+                {revisoes.length} {revisoes.length > 1 ? "tópicos voltam" : "tópico volta"} hoje para fixar na memória.
+                Tente lembrar antes de reler.
+              </p>
+              <ul className="space-y-2">
+                {revisoes.map((b, idx) => (
+                  <BlockRow key={b.id} block={b} idx={idx} onToggle={onToggle} />
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="mt-8">
             <div className="flex flex-wrap items-end justify-between gap-3 mb-4">

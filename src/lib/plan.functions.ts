@@ -6,7 +6,8 @@ import { getLovableAi, DEFAULT_MODEL } from "./ai-gateway.server";
 import { guiaDaBanca } from "./ai-prompts";
 import { getVestibular, proximaVestibularInfo, diasRestantes } from "./vestibulares";
 
-const REVISION_INTERVALS_DAYS = [1, 7, 30];
+// Revisão espaçada: intervalos crescentes (em dias). Tópicos com muitos erros voltam antes (fator abaixo).
+const REVISION_INTERVALS_DAYS = [1, 3, 7, 14, 30];
 
 const itemSchema = z.object({
   diaIndice: z.number().int().min(0),
@@ -397,6 +398,19 @@ export const markBlockDone = createServerFn({ method: "POST" })
     const disponivelEm = addDaysIso(intervaloAjustado);
 
     const origemId = bloco.origem_block_id ?? bloco.id;
+
+    // Marcar, desmarcar e marcar de novo não pode criar revisões duplicadas.
+    const { data: jaExiste } = await supabase
+      .from("study_blocks")
+      .select("id, disponivel_em")
+      .eq("user_id", userId)
+      .eq("origem_block_id", origemId)
+      .eq("passada", proximaPassada)
+      .limit(1);
+    if (jaExiste && jaExiste.length > 0) {
+      return { ok: true, revisaoAgendada: { passada: proximaPassada, disponivelEm: jaExiste[0]!.disponivel_em } };
+    }
+
     const { error: rErr } = await supabase.from("study_blocks").insert({
       user_id: userId,
       ordem: bloco.ordem,

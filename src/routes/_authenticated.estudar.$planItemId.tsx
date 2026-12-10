@@ -9,7 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, XCircle, Clock, BookOpen, Repeat, Brain, Coffee } from "lucide-react";
+import { ArrowLeft, CheckCircle2, XCircle, Clock, BookOpen, Repeat, Brain, Coffee, Sparkles } from "lucide-react";
+
+function AvisoIA() {
+  return (
+    <div className="mb-4">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">
+        <Sparkles className="h-3 w-3" />
+        Conteúdo gerado por IA no estilo da banca. Pode conter erros: confira com seu professor ou materiais oficiais.
+      </span>
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/estudar/$planItemId")({
   head: () => ({ meta: [{ title: "Estudar — Polaris Roadmap" }] }),
@@ -109,6 +120,7 @@ function Estudar() {
 
         <TabsContent value="aula">
           <article className="prose-avanca rounded-2xl border border-border bg-surface p-8 mt-4">
+            <AvisoIA />
             <ReactMarkdown>{session.aula_markdown ?? ""}</ReactMarkdown>
           </article>
         </TabsContent>
@@ -120,6 +132,7 @@ function Estudar() {
               <h2 className="text-2xl font-bold tracking-tight mt-0.5">{item.topico}</h2>
               <p className="text-sm text-muted-foreground mt-1">{item.materia} · {item.vestibular}</p>
             </div>
+            <AvisoIA />
             <ReactMarkdown>{session.apostila_markdown ?? ""}</ReactMarkdown>
           </article>
         </TabsContent>
@@ -132,6 +145,7 @@ function Estudar() {
               <p className="text-sm text-muted-foreground">{item.topico}</p>
             </div>
 
+            <AvisoIA />
             {questionsQ.isFetching ? (
               <QuestoesSkeleton />
             ) : questionsQ.error ? (
@@ -214,7 +228,9 @@ function QuestionItem({ q, index }: { q: Q; index: number }) {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Erro."),
   });
 
-  const alts = Array.isArray(q.alternativas) ? (q.alternativas as Array<{ letra: string; texto: string }>) : [];
+  const alts = Array.isArray(q.alternativas)
+    ? (q.alternativas as Array<{ letra: string; texto: string; explicacao?: string }>)
+    : [];
 
   return (
     <li className="border-l-4 border-deep-blue/30 pl-4">
@@ -238,7 +254,15 @@ function QuestionItem({ q, index }: { q: Q; index: number }) {
               }`}
             >
               <span className="font-bold shrink-0">{a.letra}.</span>
-              <span className="flex-1">{a.texto}</span>
+              <span className="flex-1">
+                <span className="block">{a.texto}</span>
+                {resultado && a.explicacao && (
+                  <span className="mt-1 block text-sm text-muted-foreground">
+                    <strong>{isCorreta ? "Por que está certa: " : "Por que está errada: "}</strong>
+                    {a.explicacao}
+                  </span>
+                )}
+              </span>
               {isCorreta && <CheckCircle2 className="h-5 w-5 text-forest shrink-0" />}
               {isWrong && <XCircle className="h-5 w-5 text-destructive shrink-0" />}
             </button>

@@ -53,6 +53,8 @@ export const questoesSchema = z.object({
           z.object({
             letra: z.string().regex(/^[A-E]$/),
             texto: z.string().min(1),
+            // Por que esta alternativa está certa ou errada (feedback explicativo por alternativa).
+            explicacao: z.string().min(5),
           }),
         ).min(2).max(5),
         correta: z.string().regex(/^[A-E]$/),

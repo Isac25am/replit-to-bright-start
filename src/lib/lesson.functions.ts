@@ -107,7 +107,7 @@ ${item.tipo === "revisao" ? `IMPORTANTE: este é um bloco de REVISÃO (${item.pa
    ## 🔗 Conexões com outros tópicos
    2-4 links conceituais com outras matérias/temas que costumam aparecer juntos.
    ## 📅 Quando revisar
-   Recomende explicitamente: revisão em 24h, 7 dias e 30 dias (método da repetição espaçada já agendado pela plataforma).
+   Recomende explicitamente: revisões em 1, 3, 7, 14 e 30 dias (repetição espaçada já agendada pela plataforma; tópicos em que o aluno erra voltam antes).
    ## ✅ Checklist de domínio
    5-8 itens em checkbox markdown ("- [ ] Sei explicar X em 1 minuto") para o aluno autoavaliar.
 
