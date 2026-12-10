@@ -9,10 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
   Sparkles, Clock, ChevronRight, BookOpen, Brain, Target, CalendarCheck,
-  Repeat, CalendarDays,
+  Repeat, CalendarDays, AlertTriangle,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -31,33 +35,6 @@ type Block = {
   tipo: string;
   passada: number;
 };
-
-type QueueData = {
-  hoje: Block[];
-  semana: Block[];
-  futuros: Block[];
-  total: number;
-  feitos: number;
-  minutosTotais: number;
-  minutosFeitos: number;
-  marcos: unknown[];
-  proximaProva: { key: string; nome: string; dataProva: string; dataConfirmada: boolean; diasRestantes: number } | null;
-};
-
-const QUEUE_FALLBACK: QueueData = {
-  hoje: [], semana: [], futuros: [], total: 0, feitos: 0,
-  minutosTotais: 0, minutosFeitos: 0, marcos: [], proximaProva: null,
-};
-
-function withFallback<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
-  return new Promise((resolve) => {
-    let done = false;
-    const timer = setTimeout(() => { if (!done) { done = true; resolve(fallback); } }, ms);
-    promise
-      .then((v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } })
-      .catch(() => { if (!done) { done = true; clearTimeout(timer); resolve(fallback); } });
-  });
-}
 
 function todayIsoStr() {
   const d = new Date(); d.setHours(0, 0, 0, 0);
@@ -78,9 +55,11 @@ function Dashboard() {
     staleTime: 60_000,
   });
 
-  const { data: q, isLoading: lq } = useQuery({
+  // Falha ou lentidão aqui NÃO pode virar "sem cronograma": isso levava o aluno a clicar em
+  // "Gerar" e apagar o plano existente. O erro é mostrado como erro, com opção de tentar de novo.
+  const { data: q, isLoading: lq, isError: qErro, isFetching: qBuscando, refetch: refazerFila } = useQuery({
     queryKey: ["cycle"],
-    queryFn: () => withFallback(fetchQueue(), 3000, QUEUE_FALLBACK),
+    queryFn: () => fetchQueue(),
     staleTime: 30_000,
   });
 
@@ -94,14 +73,18 @@ function Dashboard() {
     setGenerating(true);
     try {
       const r = await gen();
-      await qc.invalidateQueries({ queryKey: ["cycle"] });
       toast.success(`Cronograma de ${r.dias} dias pronto!`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao gerar.");
-    } finally { setGenerating(false); }
+    } finally {
+      // Sempre recarrega: mesmo com erro no meio, o banco pode ter mudado.
+      await qc.invalidateQueries({ queryKey: ["cycle"] });
+      setGenerating(false);
+    }
   }
 
   if (lp || lq) return <DashboardSkeleton />;
+  if (qErro || !q) return <ErroCarregamento onRetry={() => refazerFila()} tentando={qBuscando} />;
 
   const vestibulares = (profile?.vestibulares as string[]) ?? [];
   const hoje = (q?.hoje ?? []) as Block[];
@@ -175,10 +158,27 @@ function Dashboard() {
                   {hoje.length} blocos · {Math.round(hojeMinutos / 60 * 10) / 10}h · {hojeFeitos}/{hoje.length} concluídos
                 </p>
               </div>
-              <Button variant="outline" size="sm" onClick={gerar} disabled={generating}>
-                <Sparkles className="mr-2 h-4 w-4" />
-                Regenerar
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={generating}>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Regenerar
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Regenerar o cronograma?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Os blocos de estudo que você ainda não concluiu serão substituídos por um plano novo.
+                      Blocos já concluídos e revisões agendadas continuam como estão.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={gerar}>Regenerar</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
 
             {hoje.length > 0 && (
@@ -312,6 +312,23 @@ function BlockRow({ block: b, idx, onToggle }: { block: Block; idx: number; onTo
 function formatDate(iso: string) {
   const d = new Date(`${iso}T00:00:00`);
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+}
+
+function ErroCarregamento({ onRetry, tentando }: { onRetry: () => void; tentando: boolean }) {
+  return (
+    <main className="mx-auto max-w-6xl px-6 py-10">
+      <div className="mt-12 rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
+        <AlertTriangle className="mx-auto h-10 w-10 text-warm-amber" />
+        <h2 className="mt-4 text-xl font-bold">Não consegui carregar seu cronograma</h2>
+        <p className="mt-2 text-muted-foreground max-w-md mx-auto">
+          Foi só um problema ao buscar os dados: nada do seu cronograma foi apagado. Tente de novo em alguns segundos.
+        </p>
+        <Button onClick={onRetry} disabled={tentando} size="lg" className="mt-6">
+          {tentando ? "Tentando..." : "Tentar de novo"}
+        </Button>
+      </div>
+    </main>
+  );
 }
 
 function DashboardSkeleton() {

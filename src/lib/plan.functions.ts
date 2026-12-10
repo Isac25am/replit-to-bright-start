@@ -131,10 +131,12 @@ export const getCycleQueue = createServerFn({ method: "GET" })
     if (eF) throw new Error(eF.message);
 
     // Totais para Jornada
-    const { data: todos } = await supabase
+    const { data: todos, error: eT } = await supabase
       .from("study_blocks")
       .select("duracao_min, concluido, disponivel_em")
       .eq("user_id", userId);
+    // Erro aqui NÃO pode virar total = 0: a tela interpretaria como "sem cronograma" e ofereceria gerar de novo.
+    if (eT) throw new Error(eT.message);
 
     const total = todos?.length ?? 0;
     const feitos = todos?.filter((b) => b.concluido).length ?? 0;
@@ -284,9 +286,7 @@ Formato:
 
     if (plano.itens.length === 0) throw new Error("A IA não conseguiu montar um plano aproveitável.");
 
-    // Apaga blocos não-concluídos antigos
-    await supabase.from("study_blocks").delete().eq("user_id", userId).eq("concluido", false);
-
+    // O novo plano é montado em memória ANTES de qualquer alteração no banco.
     const baseDate = new Date(); baseDate.setHours(0, 0, 0, 0);
     // Enforcement: cap rígido de blocos/dia, duração ≤ 60, soma diária ≤ minutosPorDia
     const counterPorDia = new Map<number, number>();
@@ -318,8 +318,35 @@ Formato:
       });
     }
 
+    // Depois dos limites diários, pode não sobrar nada aproveitável: nesse caso o plano atual fica intacto.
+    if (rows.length === 0) throw new Error("A IA não conseguiu montar um plano aproveitável.");
+
+    // Blocos de estudo pendentes do plano atual. Blocos concluídos e revisões agendadas nunca são apagados.
+    const { data: antigos, error: aErr } = await supabase
+      .from("study_blocks")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("concluido", false)
+      .eq("tipo", "estudo");
+    if (aErr) throw new Error(aErr.message);
+
+    // Insere o plano novo primeiro: se falhar, o plano atual continua como estava.
     const { error: insErr } = await supabase.from("study_blocks").insert(rows);
     if (insErr) throw new Error(insErr.message);
+
+    // Só então remove os blocos pendentes antigos (em lotes, para não estourar o tamanho da URL).
+    const idsAntigos = (antigos ?? []).map((b) => b.id);
+    for (let i = 0; i < idsAntigos.length; i += 50) {
+      const { error: dErr } = await supabase
+        .from("study_blocks")
+        .delete()
+        .eq("user_id", userId)
+        .in("id", idsAntigos.slice(i, i + 50));
+      if (dErr) {
+        console.error("Falha ao remover blocos antigos", dErr);
+        throw new Error("O novo cronograma foi criado, mas alguns blocos antigos não foram removidos. Atualize a página.");
+      }
+    }
 
     return { ok: true, total: rows.length, dias: horizonDays };
   });
