@@ -86,8 +86,12 @@ Gere DOIS textos em português, em markdown impecável:
    Explicação intuitiva com analogia do dia a dia. Linguagem acessível, sem perder rigor.
    ## 🧠 Conceitos-chave
    Liste e defina cada um em 1-2 frases. Use **negrito** nos termos.
-   ## ✍️ Exemplo resolvido (passo a passo)
-   Um exemplo COMPLETO no estilo da banca, com cada passo justificado.
+   ## ✍️ Do exemplo resolvido ao exercício sozinho (apoio decrescente)
+   Siga EXATAMENTE esta sequência, no estilo da banca:
+   - **Exemplo 1 — resolvido por completo**: cada passo justificado, dizendo o PORQUÊ de cada decisão.
+   - **Exemplo 2 — quase resolvido**: mostre o enunciado e os primeiros passos; deixe o último passo em branco para o aluno completar (resposta dentro de <details>).
+   - **Exercício 3 — com dica**: só o enunciado e uma dica de uma linha (resolução completa dentro de <details>).
+   - **Exercício 4 — sem apoio**: só o enunciado; o gabarito comentado fica dentro de <details>.
    ## 🔁 Active Recall — pergunte-se agora
    5 perguntas que o aluno DEVE responder de cabeça antes de seguir. Dê as respostas em <details><summary>Resposta</summary>...</details>.
    ## 💡 Resumo em 3 pontos

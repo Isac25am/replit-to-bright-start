@@ -48,6 +48,8 @@ export const questoesSchema = z.object({
   questoes: z
     .array(
       z.object({
+        // Tópico a que a questão pertence (o do bloco ou um relacionado, na prática intercalada).
+        topico: z.string().min(1),
         enunciado: z.string().min(10),
         alternativas: z.array(
           z.object({

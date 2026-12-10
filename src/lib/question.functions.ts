@@ -24,18 +24,37 @@ export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
       return { questoes: existing.slice(0, data.quantidade) };
     }
 
+    // Prática intercalada: mistura o tópico do bloco com tópicos relacionados (mesma matéria) do próprio plano do aluno.
+    const { data: outros } = await supabase
+      .from("study_blocks")
+      .select("topico")
+      .eq("user_id", userId)
+      .eq("materia", item.materia)
+      .neq("topico", item.topico)
+      .order("concluido", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(30);
+    const relacionados = Array.from(new Set((outros ?? []).map((b) => b.topico))).slice(0, 3);
+    const permitidos = new Set([item.topico, ...relacionados]);
+
+    const instrucaoTopicos = relacionados.length
+      ? `Tópico principal: ${item.topico}
+Tópicos relacionados (mesma matéria): ${relacionados.join("; ")}
+Cerca de 60% das questões devem ser do tópico principal e as demais dos relacionados, em ORDEM MISTURADA (nunca agrupe por tópico). Em "topico" de cada questão escreva exatamente um dos nomes acima.`
+      : `Todas as questões são do tópico "${item.topico}". Em "topico" escreva exatamente esse nome.`;
+
     const prompt = `Você é um elaborador de questões idêntico em estilo à banca informada.
 
 CONTEXTO:
 - Vestibular: ${item.vestibular}
 - Matéria: ${item.materia}
-- Tópico: ${item.topico}
+- ${instrucaoTopicos}
 
 GUIA DA BANCA:
 ${guiaDaBanca(item.vestibular)}
 
 TAREFA:
-Gere ${data.quantidade} questões inéditas SOBRE O TÓPICO acima, no formato e dificuldade da banca.
+Gere ${data.quantidade} questões inéditas, no formato e dificuldade da banca.
 - ENEM: 5 alternativas (A-E), contextualizadas com texto-base curto antes do enunciado.
 - UERJ: 4 alternativas (A-D), enunciado direto e formal.
 Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática e dificuldade (facil|media|dificil).
@@ -55,7 +74,7 @@ Em CADA alternativa inclua "explicacao": se for a correta, diga por que está ce
       plan_item_id: item.id,
       vestibular: item.vestibular,
       materia: item.materia,
-      topico: item.topico,
+      topico: permitidos.has(q.topico) ? q.topico : item.topico,
       enunciado: q.enunciado,
       alternativas: q.alternativas,
       correta: q.correta,

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
@@ -9,7 +9,45 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, XCircle, Clock, BookOpen, Repeat, Brain, Coffee, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCircle2, XCircle, Clock, BookOpen, Repeat, Brain, Coffee, Sparkles, Lock } from "lucide-react";
+
+// O react-markdown não renderiza HTML cru, então os <details><summary> que a IA gera para esconder
+// respostas viriam como texto. Aqui eles viram um bloco recolhível de verdade (conteúdo ainda passa pelo markdown).
+const DETAILS_RE = /<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
+
+function Markdown({ texto }: { texto: string }) {
+  const partes: Array<{ resposta: false; conteudo: string } | { resposta: true; titulo: string; conteudo: string }> = [];
+  let ultimo = 0;
+  for (const m of texto.matchAll(DETAILS_RE)) {
+    const inicio = m.index ?? 0;
+    if (inicio > ultimo) partes.push({ resposta: false, conteudo: texto.slice(ultimo, inicio) });
+    partes.push({ resposta: true, titulo: (m[1] ?? "Resposta").trim() || "Resposta", conteudo: (m[2] ?? "").trim() });
+    ultimo = inicio + m[0].length;
+  }
+  if (ultimo < texto.length) partes.push({ resposta: false, conteudo: texto.slice(ultimo) });
+  return (
+    <>
+      {partes.map((p, i) =>
+        p.resposta ? (
+          <details key={i} className="my-3 rounded-lg border border-border bg-muted/40 p-3">
+            <summary className="cursor-pointer text-sm font-semibold">{p.titulo}</summary>
+            <div className="mt-2"><ReactMarkdown>{p.conteudo}</ReactMarkdown></div>
+          </details>
+        ) : (
+          <ReactMarkdown key={i}>{p.conteudo}</ReactMarkdown>
+        ),
+      )}
+    </>
+  );
+}
+
+// Guarda neste navegador que o aluno já praticou as questões deste bloco (libera a apostila).
+function lerFlag(chave: string): boolean {
+  try { return localStorage.getItem(chave) === "1"; } catch { return false; }
+}
+function gravarFlag(chave: string) {
+  try { localStorage.setItem(chave, "1"); } catch { /* sem armazenamento: libera só nesta sessão */ }
+}
 
 function AvisoIA() {
   return (
@@ -45,6 +83,30 @@ function Estudar() {
     enabled: activeTab === "questoes",
     staleTime: Infinity,
   });
+
+  // Prática de recuperação: a apostila só abre depois que o aluno tenta as questões.
+  // Se as questões não puderem ser geradas, a apostila é liberada para o aluno não ficar travado.
+  const chavePratica = `pratica-feita:${planItemId}`;
+  const [praticaFeita, setPraticaFeita] = useState(() => lerFlag(chavePratica));
+  const [respondidas, setRespondidas] = useState<Set<string>>(new Set());
+  const totalQuestoes = questionsQ.data?.questoes.length ?? 0;
+  const apostilaBloqueada = !praticaFeita && !questionsQ.isError;
+
+  useEffect(() => {
+    setPraticaFeita(lerFlag(chavePratica));
+    setRespondidas(new Set());
+    setActiveTab("aula");
+  }, [chavePratica]);
+
+  function registrarResposta(id: string) {
+    const novas = new Set(respondidas);
+    novas.add(id);
+    setRespondidas(novas);
+    if (totalQuestoes > 0 && novas.size >= totalQuestoes) {
+      gravarFlag(chavePratica);
+      setPraticaFeita(true);
+    }
+  }
 
   if (isLoading) return <EstudarSkeleton />;
 
@@ -109,7 +171,10 @@ function Estudar() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="aula">Aula</TabsTrigger>
-          <TabsTrigger value="apostila">Apostila</TabsTrigger>
+          <TabsTrigger value="apostila" disabled={apostilaBloqueada}>
+            {apostilaBloqueada && <Lock className="mr-1 h-3 w-3" />}
+            Apostila
+          </TabsTrigger>
           <TabsTrigger value="questoes">
             Questões
             {questionsQ.data && (
@@ -117,12 +182,23 @@ function Estudar() {
             )}
           </TabsTrigger>
         </TabsList>
+        {apostilaBloqueada && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            A apostila abre depois que você tentar as questões: lembrar antes de reler ajuda a fixar o conteúdo.
+          </p>
+        )}
 
         <TabsContent value="aula">
           <article className="prose-avanca rounded-2xl border border-border bg-surface p-8 mt-4">
             <AvisoIA />
-            <ReactMarkdown>{session.aula_markdown ?? ""}</ReactMarkdown>
+            <Markdown texto={session.aula_markdown ?? ""} />
           </article>
+          {!praticaFeita && (
+            <div className="mt-4 rounded-2xl border border-border bg-soft-blue p-5 text-center">
+              <p className="text-sm">Antes de abrir a apostila, teste o que você aprendeu.</p>
+              <Button className="mt-3" onClick={() => setActiveTab("questoes")}>Praticar agora</Button>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="apostila">
@@ -133,7 +209,7 @@ function Estudar() {
               <p className="text-sm text-muted-foreground mt-1">{item.materia} · {item.vestibular}</p>
             </div>
             <AvisoIA />
-            <ReactMarkdown>{session.apostila_markdown ?? ""}</ReactMarkdown>
+            <Markdown texto={session.apostila_markdown ?? ""} />
           </article>
         </TabsContent>
 
@@ -142,7 +218,7 @@ function Estudar() {
             <div className="mb-5 pb-4 border-b border-border">
               <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Questões</p>
               <h3 className="font-bold mt-0.5">5 questões no estilo {item.vestibular}</h3>
-              <p className="text-sm text-muted-foreground">{item.topico}</p>
+              <p className="text-sm text-muted-foreground">{item.topico} · mistura tópicos relacionados de {item.materia}</p>
             </div>
 
             <AvisoIA />
@@ -154,7 +230,7 @@ function Estudar() {
                 <Button size="sm" variant="outline" onClick={() => questionsQ.refetch()}>Tentar novamente</Button>
               </div>
             ) : questionsQ.data ? (
-              <QuestionsList questoes={questionsQ.data.questoes} />
+              <QuestionsList questoes={questionsQ.data.questoes} onRespondida={registrarResposta} />
             ) : null}
           </div>
         </TabsContent>
@@ -206,25 +282,29 @@ type Q = {
   alternativas: Array<{ letra: string; texto: string }> | unknown;
   correta: string;
   explicacao: string | null;
+  topico?: string;
 };
 
-function QuestionsList({ questoes }: { questoes: Q[] }) {
+function QuestionsList({ questoes, onRespondida }: { questoes: Q[]; onRespondida: (id: string) => void }) {
   return (
     <ol className="space-y-8">
       {questoes.map((q, i) => (
-        <QuestionItem key={q.id} q={q} index={i + 1} />
+        <QuestionItem key={q.id} q={q} index={i + 1} onRespondida={onRespondida} />
       ))}
     </ol>
   );
 }
 
-function QuestionItem({ q, index }: { q: Q; index: number }) {
+function QuestionItem({ q, index, onRespondida }: { q: Q; index: number; onRespondida: (id: string) => void }) {
   const submit = useServerFn(submitAttempt);
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{ acertou: boolean; correta: string; explicacao: string | null } | null>(null);
   const mut = useMutation({
     mutationFn: async (letra: string) => submit({ data: { questionId: q.id, escolhida: letra } }),
-    onSuccess: (r) => setResultado(r),
+    onSuccess: (r) => {
+      setResultado(r);
+      onRespondida(q.id);
+    },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Erro."),
   });
 
@@ -274,6 +354,7 @@ function QuestionItem({ q, index }: { q: Q; index: number }) {
           <p className="font-semibold text-sm">
             {resultado.acertou ? "✓ Acertou!" : `✗ A correta é ${resultado.correta}.`}
           </p>
+          {q.topico && <p className="mt-1 text-xs text-muted-foreground">Tópico: {q.topico}</p>}
           {q.explicacao && <p className="mt-2 text-sm text-muted-foreground whitespace-pre-line">{q.explicacao}</p>}
         </div>
       )}
