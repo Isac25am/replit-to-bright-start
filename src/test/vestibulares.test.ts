@@ -9,7 +9,7 @@ describe("vestibulares", () => {
     expect(VESTIBULARES.ENEM_2027.dataProva).toBe("2027-11-07");
     expect(VESTIBULARES.ENEM_2027.dataConfirmada).toBe(true);
     expect(VESTIBULARES.UERJ_2027_QE1.dataProva).toBe("2027-06-06");
-    expect(VESTIBULARES.UERJ_2027_QE1.dataConfirmada).toBe(false);
+    expect(VESTIBULARES.UERJ_2027_QE1.dataConfirmada).toBe(true);
   });
 
   it("escolhe a prova futura mais próxima", () => {

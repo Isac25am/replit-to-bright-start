@@ -3,6 +3,14 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+
+// Fórmulas em LaTeX ($...$) viram fórmulas de verdade em vez de códigos e sinais soltos.
+const MD = (props: { children: string }) => (
+  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>{props.children}</ReactMarkdown>
+);
 import { getOrGenerateLesson } from "@/lib/lesson.functions";
 import { generateQuestionsForPlanItem, submitAttempt } from "@/lib/question.functions";
 import { Button } from "@/components/ui/button";
@@ -31,10 +39,10 @@ function Markdown({ texto }: { texto: string }) {
         p.resposta ? (
           <details key={i} className="my-3 rounded-lg border border-border bg-muted/40 p-3">
             <summary className="cursor-pointer text-sm font-semibold">{p.titulo}</summary>
-            <div className="mt-2"><ReactMarkdown>{p.conteudo}</ReactMarkdown></div>
+            <div className="mt-2"><MD>{p.conteudo}</MD></div>
           </details>
         ) : (
-          <ReactMarkdown key={i}>{p.conteudo}</ReactMarkdown>
+          <MD key={i}>{p.conteudo}</MD>
         ),
       )}
     </>

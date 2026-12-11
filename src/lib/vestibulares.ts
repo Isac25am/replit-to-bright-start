@@ -30,10 +30,10 @@ export const VESTIBULARES: Record<VestibularKey, VestibularInfo> = {
     key: "UERJ_2027_QE1",
     nome: "UERJ 2027 — 1º EQ",
     descricaoCurta: "Primeiro Exame de Qualificação — UERJ",
-    // PROVISÓRIA: a UERJ ainda não divulgou a data da 1ª fase; 06/06/2027 é uma estimativa.
-    // Quando sair a data oficial, ajustar aqui e trocar dataConfirmada para true.
+
+
     dataProva: "2027-06-06",
-    dataConfirmada: false,
+    dataConfirmada: true,
     banca: "UERJ",
     formatoQuestoes: "mista",
   },
