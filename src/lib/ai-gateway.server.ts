@@ -1,22 +1,31 @@
-// Helper server-only para chamar o Lovable AI Gateway.
-// NUNCA importar de código de cliente.
+// Helper server-only para chamadas de IA. NUNCA importar de código de cliente.
+// Usa a chave própria do Google AI Studio (GEMINI_API_KEY) pelo endpoint compatível com OpenAI.
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { generateText } from "ai";
 
-export function getLovableAi() {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) {
-    throw new Error(
-      "LOVABLE_API_KEY não configurada. Habilite o Lovable AI no projeto.",
-    );
-  }
+export const PRIMARY_MODEL = "gemini-4-hydrogen";
+export const FALLBACK_MODEL = "gemini-3.8-flash";
+
+function getGemini() {
+  const key = process.env["GEMINI_API_KEY"];
+  if (!key) throw new Error("GEMINI_API_KEY não configurada.");
   return createOpenAICompatible({
-    name: "lovable",
-    baseURL: "https://ai.gateway.lovable.dev/v1",
-    headers: {
-      "Lovable-API-Key": key,
-      "X-Lovable-AIG-SDK": "vercel-ai-sdk",
-    },
+    name: "gemini",
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
+    apiKey: key,
+    supportsStructuredOutputs: true,
   });
 }
 
-export const DEFAULT_MODEL = "google/gemini-3-flash-preview";
+type GenArgs = Omit<Parameters<typeof generateText>[0], "model">;
+
+// Tenta o modelo principal; em qualquer erro (incluindo limite/429) repete no modelo reserva.
+export async function gerarComFallback(args: GenArgs) {
+  const gemini = getGemini();
+  try {
+    return await generateText({ ...args, model: gemini(PRIMARY_MODEL), maxRetries: 1 } as Parameters<typeof generateText>[0]);
+  } catch (err) {
+    console.warn(`Falha em ${PRIMARY_MODEL}, usando ${FALLBACK_MODEL}:`, err);
+    return await generateText({ ...args, model: gemini(FALLBACK_MODEL) } as Parameters<typeof generateText>[0]);
+  }
+}

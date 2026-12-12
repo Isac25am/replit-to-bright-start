@@ -30,5 +30,5 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- AI calls use the Lovable AI Gateway via `src/lib/ai-gateway.server.ts` with `ai@6` + `@ai-sdk/openai-compatible@2` pinned; why: newer `ai@7` breaks the provider types and `experimental_output` used by the imported code.
+- AI calls go through `gerarComFallback` in `src/lib/ai-gateway.server.ts` (user-owned GEMINI_API_KEY, primary gemini-4-hydrogen, automatic fallback gemini-3.8-flash), with `ai@6` + `@ai-sdk/openai-compatible@2` pinned; why: newer `ai@7` breaks the provider types and `experimental_output` used by the imported code.
 - The old `study_plan` table is deprecated (kept only so the live app never breaks); the study queue lives in `study_blocks`.

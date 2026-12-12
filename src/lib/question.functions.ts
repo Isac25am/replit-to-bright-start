@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { generateText, Output } from "ai";
+import { Output } from "ai";
 import { z } from "zod";
-import { getLovableAi, DEFAULT_MODEL } from "./ai-gateway.server";
+import { gerarComFallback } from "./ai-gateway.server";
 import { guiaDaBanca, questoesSchema, relatorioSchema } from "./ai-prompts";
 
 export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
@@ -59,10 +59,7 @@ Gere ${data.quantidade} questões inéditas, no formato e dificuldade da banca.
 - UERJ: 4 alternativas (A-D), enunciado direto e formal.
 Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática e dificuldade (facil|media|dificil).
 Em CADA alternativa inclua "explicacao": se for a correta, diga por que está certa; se for errada, diga por que está errada e qual raciocínio equivocado leva a ela (o erro típico de quem a escolhe). Seja específico, em 1-2 frases.`;
-
-    const lovable = getLovableAi();
-    const { experimental_output } = await generateText({
-      model: lovable(DEFAULT_MODEL),
+    const { experimental_output } = await gerarComFallback({
       experimental_output: Output.object({ schema: questoesSchema }),
       prompt,
     });
@@ -212,10 +209,7 @@ Escreva um RELATÓRIO DE PONTOS FRACOS em markdown (~300-500 palavras) com:
 ## Sinais de melhora
 (como o aluno saberá que está evoluindo)
 Use tom acolhedor mas honesto.`;
-
-    const lovable = getLovableAi();
-    const { experimental_output } = await generateText({
-      model: lovable(DEFAULT_MODEL),
+    const { experimental_output } = await gerarComFallback({
       experimental_output: Output.object({ schema: relatorioSchema }),
       prompt,
     });

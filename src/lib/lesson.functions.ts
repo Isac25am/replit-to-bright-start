@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { generateText } from "ai";
 import { z } from "zod";
-import { getLovableAi, DEFAULT_MODEL } from "./ai-gateway.server";
+import { gerarComFallback } from "./ai-gateway.server";
 import { aulaSchema, guiaDaBanca } from "./ai-prompts";
 
 function parseAula(text: string): z.infer<typeof aulaSchema> {
@@ -120,16 +119,13 @@ Regras finais: nada de "como modelo de linguagem"; nada de avisos genéricos; v�
 RETORNE SOMENTE UM OBJETO JSON VÁLIDO, sem markdown ao redor, sem crases, no formato EXATO:
 {"aulaMarkdown": "<conteúdo markdown da aula>", "apostilaMarkdown": "<conteúdo markdown da apostila>"}
 Escape corretamente quebras de linha como \\n e aspas como \\" dentro das strings JSON.`;
-
-    const lovable = getLovableAi();
     let out: z.infer<typeof aulaSchema>;
     try {
-      const { text } = await generateText({ model: lovable(DEFAULT_MODEL), prompt });
+      const { text } = await gerarComFallback({ prompt });
       try {
         out = parseAula(text);
       } catch {
-        const { text: repaired } = await generateText({
-          model: lovable(DEFAULT_MODEL),
+        const { text: repaired } = await gerarComFallback({
           prompt: `Reescreva o conteúdo abaixo como JSON válido no formato {"aulaMarkdown":"...","apostilaMarkdown":"..."}, escapando quebras de linha como \\n e aspas como \\". Retorne SOMENTE o JSON.\n\nCONTEÚDO:\n${text}`,
         });
         out = parseAula(repaired);

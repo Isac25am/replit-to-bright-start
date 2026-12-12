@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { generateText } from "ai";
 import { z } from "zod";
-import { getLovableAi, DEFAULT_MODEL } from "./ai-gateway.server";
+import { gerarComFallback } from "./ai-gateway.server";
 import { guiaDaBanca } from "./ai-prompts";
 import { getVestibular, proximaVestibularInfo, diasRestantes } from "./vestibulares";
 
@@ -264,17 +263,13 @@ Formato:
     { "diaIndice": 0, "materia": "Matemática", "topico": "Função quadrática: vértice e raízes", "descricao": "...", "duracaoMin": 45, "vestibular": "${vestibulares[0]}" }
   ]
 }`;
-
-    const lovable = getLovableAi();
-    const model = lovable(DEFAULT_MODEL);
     let plano: StudyPlan;
     try {
-      const { text } = await generateText({ model, prompt });
+      const { text } = await gerarComFallback({ prompt });
       try {
         plano = parsePlan(text, vestibulares, horizonDays);
       } catch (parseError) {
-        const { text: repaired } = await generateText({
-          model,
+        const { text: repaired } = await gerarComFallback({
           prompt: `Corrija e devolva JSON válido {"itens":[...]} com cada item tendo: diaIndice (0..${horizonDays - 1}), materia, topico, descricao, duracaoMin, vestibular (em [${vestibulares.join(", ")}]). Retorne SOMENTE JSON.\n\nCONTEÚDO:\n${text}`,
         });
         plano = parsePlan(repaired, vestibulares, horizonDays);
