@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { Output } from "ai";
 import { z } from "zod";
 import { gerarComFallback } from "./ai-gateway.server";
-import { guiaDaBanca, questoesSchema, relatorioSchema } from "./ai-prompts";
+import { guiaDaBanca, normalizarQuestoes, questoesSchema, relatorioSchema } from "./ai-prompts";
 
 export const generateQuestionsForPlanItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -58,15 +58,17 @@ Gere ${data.quantidade} questões inéditas, no formato e dificuldade da banca.
 - ENEM: 5 alternativas (A-E), contextualizadas com texto-base curto antes do enunciado.
 - UERJ: 4 alternativas (A-D), enunciado direto e formal.
 Cada questão precisa de: enunciado completo, alternativas, letra correta, explicação geral didática e dificuldade (facil|media|dificil).
-Em CADA alternativa inclua "explicacao": se for a correta, diga por que está certa; se for errada, diga por que está errada e qual raciocínio equivocado leva a ela (o erro típico de quem a escolhe). Seja específico, em 1-2 frases.`;
+Em CADA alternativa inclua "explicacao": se for a correta, diga por que está certa; se for errada, diga por que está errada e qual raciocínio equivocado leva a ela (o erro típico de quem a escolhe). Seja específico, em 1-2 frases.
+Fórmulas matemáticas: escreva em LaTeX entre $...$ (ex.: $\\frac{a}{b}$). Nunca use HTML nem blocos de código.`;
     const { experimental_output } = await gerarComFallback({
       experimental_output: Output.object({ schema: questoesSchema }),
       prompt,
     });
 
-    const out = experimental_output as z.infer<typeof questoesSchema>;
+    const questoes = normalizarQuestoes(experimental_output as z.infer<typeof questoesSchema>, data.quantidade);
+    if (questoes.length === 0) throw new Error("Não foi possível gerar questões agora. Tente novamente.");
 
-    const rows = out.questoes.map((q) => ({
+    const rows = questoes.map((q) => ({
       user_id: userId,
       plan_item_id: item.id,
       vestibular: item.vestibular,

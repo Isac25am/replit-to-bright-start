@@ -44,29 +44,38 @@ export const aulaSchema = z.object({
   apostilaMarkdown: z.string().min(50),
 });
 
+// Sem regex/min/max: o Gemini recusa schemas com restrições demais ("too many states").
+// A validação de letras e quantidade é feita depois, em normalizarQuestoes.
 export const questoesSchema = z.object({
-  questoes: z
-    .array(
-      z.object({
-        // Tópico a que a questão pertence (o do bloco ou um relacionado, na prática intercalada).
-        topico: z.string().min(1),
-        enunciado: z.string().min(10),
-        alternativas: z.array(
-          z.object({
-            letra: z.string().regex(/^[A-E]$/),
-            texto: z.string().min(1),
-            // Por que esta alternativa está certa ou errada (feedback explicativo por alternativa).
-            explicacao: z.string().min(5),
-          }),
-        ).min(2).max(5),
-        correta: z.string().regex(/^[A-E]$/),
-        explicacao: z.string().min(10),
-        dificuldade: z.enum(["facil", "media", "dificil"]),
-      }),
-    )
-    .min(1)
-    .max(15),
+  questoes: z.array(
+    z.object({
+      topico: z.string(),
+      enunciado: z.string(),
+      alternativas: z.array(
+        z.object({
+          letra: z.string(),
+          texto: z.string(),
+          explicacao: z.string(),
+        }),
+      ),
+      correta: z.string(),
+      explicacao: z.string(),
+      dificuldade: z.enum(["facil", "media", "dificil"]),
+    }),
+  ),
 });
+
+export function normalizarQuestoes(out: z.infer<typeof questoesSchema>, max: number) {
+  const letra = (l: string) => l.trim().replace(/[^A-Za-z]/g, "").charAt(0).toUpperCase();
+  return out.questoes
+    .map((q) => ({
+      ...q,
+      correta: letra(q.correta),
+      alternativas: q.alternativas.slice(0, 5).map((a) => ({ ...a, letra: letra(a.letra) })),
+    }))
+    .filter((q) => q.enunciado.trim().length > 0 && q.alternativas.length >= 2 && /^[A-E]$/.test(q.correta) && q.alternativas.some((a) => a.letra === q.correta))
+    .slice(0, max);
+}
 
 export const relatorioSchema = z.object({
   relatorioMarkdown: z.string().min(50),
