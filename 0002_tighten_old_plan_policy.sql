@@ -1,1 +1,0 @@
-ALTER POLICY "study_plan self all" ON public.study_plan USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
